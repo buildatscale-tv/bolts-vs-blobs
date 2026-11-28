@@ -1,0 +1,11 @@
+{
+  "name": "bolts-vs-blobs",
+  "private": true,
+  "type": "module",
+  "description": "Robots vs aliens chess for the browser, iPad, and phone. Zero dependencies.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test/chess.test.mjs && node test/ai.test.mjs"
+  }
+}
