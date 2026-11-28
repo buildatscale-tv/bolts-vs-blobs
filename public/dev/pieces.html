@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pieces check</title>
+<style>
+  body { margin: 0; padding: 20px; background: #140c2a; color: #e8e4ff; font: 14px/1.4 system-ui, sans-serif; }
+  h2 { font-size: 15px; margin: 22px 0 8px; color: #b9c3ec; }
+  canvas { display: block; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  #timing { font-family: ui-monospace, monospace; color: #9cf04a; }
+</style>
+</head>
+<body>
+<div id="timing">timing...</div>
+<h2>Gallery, 200 px squares</h2>
+<canvas id="gallery"></canvas>
+<h2>Start position, 44 px and 34 px squares</h2>
+<div class="row"><canvas id="board44"></canvas><canvas id="board34"></canvas></div>
+<h2>Poses: idle, blink 1, happy, scared, glow 1, look -1, look 1</h2>
+<canvas id="poses"></canvas>
+<script type="module">
+import { drawPiece } from '../js/pieces.js';
+
+const LIGHT = '#b9c3ec', DARK = '#5a5f9e';
+const TYPES = ['p', 'n', 'b', 'r', 'q', 'k'];
+const DPR = window.devicePixelRatio || 1;
+
+function setup(id, w, h) {
+  const c = document.getElementById(id);
+  c.width = Math.round(w * DPR);
+  c.height = Math.round(h * DPR);
+  c.style.width = w + 'px';
+  c.style.height = h + 'px';
+  const ctx = c.getContext('2d');
+  ctx.scale(DPR, DPR);
+  return ctx;
+}
+
+// Stand-in for the board's ground shadow.
+function shadow(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y + s * 0.36);
+  ctx.scale(1, 0.28);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 0.32);
+  g.addColorStop(0, 'rgba(20,8,40,0.45)');
+  g.addColorStop(1, 'rgba(20,8,40,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function square(ctx, x, y, s, light) {
+  ctx.fillStyle = light ? LIGHT : DARK;
+  ctx.fillRect(x, y, s, s);
+}
+
+// Gallery: robots on light, robots on dark, aliens on light, aliens on dark.
+{
+  const S = 200;
+  const ctx = setup('gallery', S * 6, S * 4);
+  [['w', true], ['w', false], ['b', true], ['b', false]].forEach(([side, light], row) => {
+    TYPES.forEach((t, col) => {
+      const x = col * S, y = row * S;
+      square(ctx, x, y, S, light);
+      shadow(ctx, x + S / 2, y + S / 2, S);
+      drawPiece(ctx, side, t, x + S / 2, y + S / 2, S);
+    });
+  });
+}
+
+const BACK = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+function board(id, S) {
+  const ctx = setup(id, S * 8, S * 8);
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) square(ctx, f * S, r * S, S, (r + f) % 2 === 0);
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      let side = null, t = null;
+      if (r === 0) (side = 'b'), (t = BACK[f]);
+      if (r === 1) (side = 'b'), (t = 'p');
+      if (r === 6) (side = 'w'), (t = 'p');
+      if (r === 7) (side = 'w'), (t = BACK[f]);
+      if (!side) continue;
+      const x = f * S + S / 2, y = r * S + S / 2;
+      shadow(ctx, x, y, S);
+      drawPiece(ctx, side, t, x, y, S);
+    }
+  }
+}
+board('board44', 44);
+board('board34', 34);
+
+// Poses for every piece.
+{
+  const S = 110;
+  const POSES = [{}, { blink: 1 }, { mood: 'happy' }, { mood: 'scared' }, { glow: 1 }, { look: -1 }, { look: 1 }];
+  const rows = [];
+  for (const side of ['w', 'b']) for (const t of TYPES) rows.push([side, t]);
+  const ctx = setup('poses', S * POSES.length, S * rows.length);
+  rows.forEach(([side, t], r) => {
+    POSES.forEach((pose, c) => {
+      square(ctx, c * S, r * S, S, (r + c) % 2 === 0);
+      shadow(ctx, c * S + S / 2, r * S + S / 2, S);
+      drawPiece(ctx, side, t, c * S + S / 2, r * S + S / 2, S, pose);
+    });
+  });
+}
+
+// Timing: all 32 start pieces at 60 px squares, averaged.
+{
+  const c = document.createElement('canvas');
+  c.width = 480;
+  c.height = 480;
+  const ctx = c.getContext('2d');
+  const drawAll = () => {
+    for (let f = 0; f < 8; f++) {
+      drawPiece(ctx, 'b', BACK[f], f * 60 + 30, 30, 60);
+      drawPiece(ctx, 'b', 'p', f * 60 + 30, 90, 60);
+      drawPiece(ctx, 'w', 'p', f * 60 + 30, 390, 60);
+      drawPiece(ctx, 'w', BACK[f], f * 60 + 30, 450, 60);
+    }
+  };
+  for (let i = 0; i < 5; i++) drawAll();
+  ctx.getImageData(0, 0, 1, 1);
+  const N = 40;
+  const t0 = performance.now();
+  for (let i = 0; i < N; i++) {
+    ctx.clearRect(0, 0, 480, 480);
+    drawAll();
+  }
+  ctx.getImageData(0, 0, 1, 1);
+  const ms = (performance.now() - t0) / N;
+  const msg = `32 pieces at 60 px: ${ms.toFixed(2)} ms per frame (avg of ${N})`;
+  document.getElementById('timing').textContent = msg;
+  console.log(msg);
+}
+</script>
+</body>
+</html>
