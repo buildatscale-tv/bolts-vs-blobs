@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Bolts vs Blobs: robot vs alien chess</title>
+  <meta name="description" content="Robots against aliens in a full game of chess. Play the computer at 5 levels or a friend on the same screen.">
+  <meta name="theme-color" content="#140c2a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <main id="app">
+    <!-- Title -->
+    <section id="menu" class="screen" aria-label="Main menu">
+      <div class="menu-inner">
+        <h1 class="logo"><span class="bolts">Bolts</span> <span class="vs">vs</span> <span class="blobs">Blobs</span></h1>
+        <p class="tagline">Robot vs alien chess</p>
+        <canvas id="hero" aria-hidden="true"></canvas>
+        <div class="menu-buttons">
+          <button class="btn big primary" data-act="ai">Play the computer</button>
+          <button class="btn big violet" data-act="2p">2 players</button>
+          <button class="btn mid ghost" data-act="continue" hidden>Continue game</button>
+        </div>
+        <div class="menu-row">
+          <button class="btn small ghost" data-act="guide">Meet the pieces</button>
+          <button class="btn small ghost icon" data-act="sound" aria-label="Sound on or off"><span class="ico-sound"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vs computer and 2 player setup -->
+    <section id="setup" class="screen" aria-label="New game">
+      <div class="panel setup-panel">
+        <button class="btn small ghost back" data-act="back" aria-label="Back">‹ Back</button>
+        <div class="setup-ai">
+          <h2>Pick your team</h2>
+          <div class="teams">
+            <button class="team" data-team="w"><canvas class="team-art"></canvas><b>Robots</b><small>Move first</small></button>
+            <button class="team" data-team="b"><canvas class="team-art"></canvas><b>Aliens</b><small>Move second</small></button>
+          </div>
+          <h2>Pick who you play</h2>
+          <div class="levels"></div>
+        </div>
+        <div class="setup-2p">
+          <h2>2 players, 1 screen</h2>
+          <p class="note">Robots move first. Take turns on the same device.</p>
+          <div class="versus"><canvas class="team-art"></canvas><span class="vs-mark">VS</span><canvas class="team-art"></canvas></div>
+          <label class="toggle"><input type="checkbox" data-set="flip"><span class="track"></span><span>Turn the board for each player</span></label>
+        </div>
+        <button class="btn big primary start" data-act="start">Start!</button>
+      </div>
+    </section>
+
+    <!-- Piece guide -->
+    <section id="guide" class="screen" aria-label="Meet the pieces">
+      <div class="panel guide-panel">
+        <button class="btn small ghost back" data-act="back" aria-label="Back">‹ Back</button>
+        <h2>Meet the pieces</h2>
+        <div class="guide-list"></div>
+        <div class="rules">
+          <h3>Good to know</h3>
+          <ul>
+            <li><b>Check:</b> the king is under attack. You must save it at once: move it, block, or take the attacker.</li>
+            <li><b>Checkmate:</b> the king is under attack and there is no way to save it. That side loses.</li>
+            <li><b>Stalemate:</b> the side to move has no legal move, but its king is not in check. The game is a draw.</li>
+            <li><b>Castling:</b> once per game, the king moves 2 squares toward a rook, and the rook jumps over to the other side. Only if neither piece has moved, the squares between are empty, and the king is not in check and does not pass through an attacked square.</li>
+            <li><b>En passant:</b> a pawn that moves 2 squares and lands next to an enemy pawn can be taken as if it moved 1 square. Only on the very next move.</li>
+            <li><b>Promotion:</b> a pawn that reaches the far side becomes a queen, rook, bishop or knight.</li>
+            <li><b>Draws:</b> also when the same position comes 3 times, after 50 moves each with no capture and no pawn move, or when nobody has enough pieces left to checkmate.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="screen" aria-label="Game">
+      <div class="game-grid">
+        <div class="card" data-pos="top"></div>
+        <div class="board-wrap"><canvas id="board" aria-label="Chess board"></canvas></div>
+        <div class="card" data-pos="bottom"></div>
+        <div class="side">
+          <ol class="moves" aria-label="Moves"></ol>
+        </div>
+        <div class="toolbar">
+          <button class="tool" data-act="undo" aria-label="Undo"><i class="i-undo"></i><span>Undo</span></button>
+          <button class="tool" data-act="hint" aria-label="Hint"><i class="i-hint"></i><span>Hint</span></button>
+          <button class="tool" data-act="flip" aria-label="Turn the board"><i class="i-flip"></i><span>Turn</span></button>
+          <button class="tool" data-act="pause" aria-label="Menu"><i class="i-menu"></i><span>Menu</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Overlays -->
+  <div id="promo" class="overlay" hidden>
+    <div class="panel pop">
+      <h2>Upgrade your pawn!</h2>
+      <div class="promo-choices"></div>
+      <button class="btn small ghost" data-act="promo-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <div id="over" class="overlay" hidden>
+    <div class="panel pop over-panel">
+      <canvas class="over-art"></canvas>
+      <h2 class="over-title"></h2>
+      <p class="over-sub"></p>
+      <div class="over-buttons">
+        <button class="btn big primary" data-act="again">Play again</button>
+        <button class="btn mid ghost" data-act="look">See the board</button>
+        <button class="btn mid ghost" data-act="home">Main menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay" hidden>
+    <div class="panel pop pause-panel">
+      <h2>Menu</h2>
+      <div class="pause-buttons">
+        <button class="btn mid primary" data-act="resume">Back to the game</button>
+        <button class="btn mid ghost" data-act="new">New game</button>
+        <button class="btn mid ghost danger" data-act="resign">Give up</button>
+        <button class="btn mid ghost" data-act="home">Main menu</button>
+      </div>
+      <div class="settings">
+        <label class="toggle"><input type="checkbox" data-set="sound"><span class="track"></span><span>Sound</span></label>
+        <label class="toggle"><input type="checkbox" data-set="dots"><span class="track"></span><span>Show where pieces can go</span></label>
+        <label class="toggle"><input type="checkbox" data-set="coords"><span class="track"></span><span>Letters and numbers</span></label>
+        <label class="toggle"><input type="checkbox" data-set="flip"><span class="track"></span><span>Turn the board (2 players)</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div id="ask" class="overlay" hidden>
+    <div class="panel pop ask-panel">
+      <h2 class="ask-title"></h2>
+      <p class="ask-text"></p>
+      <div class="ask-buttons">
+        <button class="btn mid danger" data-act="yes">Yes</button>
+        <button class="btn mid ghost" data-act="no">No</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
