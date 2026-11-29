@@ -88,7 +88,7 @@ Play a friend on the same phone, tablet, or computer. By default the board turns
 - **Undo**: takes back your last move (against the computer, also its reply). It works after the game ends too.
 - **Hint**: a gold arrow shows a good move.
 - **Turn**: turns the board around.
-- **Menu**: new game, give up, and settings (sound, dots, letters and numbers, board turning).
+- **Menu**: new game, give up, and settings (sound, dots, letters and numbers, zoom in on captures, board turning).
 - **Keyboard**: `Ctrl+Z` or `Backspace` undoes, `Esc` opens the menu.
 
 Pieces that are under attack look scared, and a king in check glows red. Before the computer moves, its piece crouches and lifts and a dashed path shows where it goes, so you never miss its move. Before any capture, the other pieces turn to watch. The game is saved after every move: close the page and pick it up later with "Continue".

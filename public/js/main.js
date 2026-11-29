@@ -600,6 +600,7 @@ function syncToggles() {
 function applySettings() {
   setSound(store.settings.sound);
   board.dots = store.settings.dots;
+  board.zoom = store.settings.zoom;
   if (board.coords !== store.settings.coords) {
     board.coords = store.settings.coords;
     if (board.S) board.renderBase();

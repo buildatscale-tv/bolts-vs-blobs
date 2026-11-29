@@ -50,6 +50,7 @@ export class Board {
     this.shake = 0;
     this.dots = true;
     this.coords = true;
+    this.zoom = true;
     this.turn = 'w';
     this.visible = false;
     this.party = null;
@@ -454,7 +455,7 @@ export class Board {
 
   // Zooms in on the space between two points (in px), as far as both stay in view.
   focus(a, b, dur) {
-    if (calm()) return Promise.resolve();
+    if (!this.zoom || calm()) return Promise.resolve();
     const { S, sq } = this;
     const d = Math.hypot(b.x - a.x, b.y - a.y);
     const z = clamp((S * 0.86) / (d + sq * 2.4), 1, 1.18);
