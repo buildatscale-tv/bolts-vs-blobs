@@ -2,7 +2,7 @@
 import { Chess, moveTo, movePromo, moveFlags, F_CAPTURE, TYPE_CHARS, BLACK } from './chess.js';
 import { search, LEVELS, HINT } from './ai.js';
 import { Board } from './board.js';
-import { play, unlock, setSound } from './audio.js';
+import { play, unlock, setSound, setMusic, setMusicScene } from './audio.js';
 import { store, save, recordWin, hasBeaten } from './store.js';
 import { drawBackground, pieceArt, heroFrame, moveDiagram } from './scene.js';
 import { drawPiece } from './pieces.js';
@@ -418,6 +418,7 @@ function showScreen(name) {
   screen = name;
   $$('.screen').forEach((s) => s.classList.toggle('on', s.id === name));
   board.visible = name === 'game';
+  setMusicScene(name === 'game' ? 'game' : 'menu');
   if (name === 'menu') renderMenu();
   if (name === 'game') layout();
   heroRunning = name === 'menu';
@@ -599,6 +600,8 @@ function syncToggles() {
 
 function applySettings() {
   setSound(store.settings.sound);
+  setMusic(store.settings.music);
+  $('[data-act="music"]').classList.toggle('muted', !store.settings.music);
   board.dots = store.settings.dots;
   board.zoom = store.settings.zoom;
   if (board.coords !== store.settings.coords) {
@@ -643,6 +646,12 @@ document.addEventListener('click', async (e) => {
     case 'guide': play('tap'); renderGuide(); break;
     case 'sound':
       store.settings.sound = !store.settings.sound;
+      save();
+      applySettings();
+      play('tap');
+      break;
+    case 'music':
+      store.settings.music = !store.settings.music;
       save();
       applySettings();
       play('tap');

@@ -1,5 +1,5 @@
-// All sounds are made with Web Audio at play time: no audio files.
-let ctx = null, master = null, noiseBuf = null;
+// All sounds and the music are made with Web Audio at play time: no audio files.
+let ctx = null, master = null, comp = null, noiseBuf = null;
 let enabled = true;
 
 export function setSound(on) {
@@ -15,10 +15,12 @@ export function unlock() {
     ctx = new AC();
     master = ctx.createGain();
     master.gain.value = enabled ? 0.55 : 0;
-    const comp = ctx.createDynamicsCompressor();
+    comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
     master.connect(comp).connect(ctx.destination);
+    buildMusicBus();
+    ctx.onstatechange = () => { if (ctx.state === 'running') startMusic(); };
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     let s = 12345;
@@ -28,7 +30,15 @@ export function unlock() {
     }
   }
   if (ctx.state === 'suspended') ctx.resume();
+  else startMusic();
 }
+
+// Pause all audio while the page is hidden.
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend();
+  else ctx.resume();
+});
 
 const ok = () => ctx && enabled && ctx.state === 'running';
 
@@ -74,7 +84,7 @@ function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.15, vol = 0.3, attack
   o.stop(now + attack + dur + 0.05);
 }
 
-function noise({ t = 0, dur = 0.2, vol = 0.3, type = 'bandpass', f0 = 1200, f1 = f0, q = 1, attack = 0.004 }) {
+function noise({ t = 0, dur = 0.2, vol = 0.3, type = 'bandpass', f0 = 1200, f1 = f0, q = 1, attack = 0.004, dest = master }) {
   const now = ctx.currentTime + t;
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
@@ -85,7 +95,7 @@ function noise({ t = 0, dur = 0.2, vol = 0.3, type = 'bandpass', f0 = 1200, f1 =
   if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, now + dur);
   f.Q.value = q;
   const g = ctx.createGain();
-  src.connect(f).connect(g).connect(master);
+  src.connect(f).connect(g).connect(dest);
   env(g, now, attack, vol, dur);
   src.start(now, Math.random() * 0.5);
   src.stop(now + attack + dur + 0.05);
@@ -199,11 +209,179 @@ const SOUNDS = {
   },
 };
 
+// The music gets quieter under the big moments.
+const DUCK = { lock: [0.4, 1.4, 0.7], check: [0.55, 0.6, 0.5], win: [0, 2.3, 1.6], lose: [0, 1.6, 1.6], draw: [0.1, 1.0, 1.0] };
+
 export function play(name, ...args) {
   if (!ok() || !SOUNDS[name]) return;
+  if (DUCK[name]) duck(...DUCK[name]);
   try {
     SOUNDS[name](...args);
   } catch {
     // A sound must never break the game.
   }
+}
+
+// ---------- Music ----------
+// A 16-bar loop from a small step sequencer: pads, bass, an arpeggio with echo, drums, and a
+// tune. The menu plays a calm version; in a game the drums and the tune join at the next bar.
+const BPM = 108;
+const STEP = 60 / BPM / 4;
+const MUSIC_VOL = 0.62;
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+const CHORDS = {
+  C: { b: 48, pad: [60, 64, 67, 71] },
+  Am: { b: 45, pad: [57, 60, 64, 67] },
+  F: { b: 41, pad: [53, 57, 60, 64] },
+  G: { b: 43, pad: [55, 59, 62, 65] },
+  Em: { b: 40, pad: [55, 59, 62, 64] },
+  Dm: { b: 38, pad: [57, 60, 62, 65] },
+};
+const SONG = ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G', 'F', 'Em', 'Dm', 'C', 'F', 'Em', 'Dm', 'G'];
+// The tune for the second half: [step, note, length in steps] per bar.
+const TUNE = [
+  [[0, 72, 2], [2, 74, 2], [4, 76, 4], [8, 74, 2], [10, 72, 2], [12, 69, 4]],
+  [[0, 71, 4], [4, 67, 2], [6, 71, 2], [8, 74, 6]],
+  [[0, 72, 2], [2, 74, 2], [4, 77, 4], [8, 76, 2], [10, 74, 2], [12, 72, 4]],
+  [[0, 76, 8], [8, 79, 4], [12, 76, 4]],
+  [[0, 72, 2], [2, 74, 2], [4, 76, 4], [8, 74, 2], [10, 72, 2], [12, 69, 4]],
+  [[0, 71, 2], [2, 72, 2], [4, 74, 4], [8, 79, 4], [12, 76, 4]],
+  [[0, 77, 4], [4, 76, 4], [8, 74, 4], [12, 72, 4]],
+  [[0, 71, 6], [6, 74, 2], [8, 79, 8]],
+];
+// Robot beeps that answer at the end of some bars in the first half.
+const BEEPS = { 3: [[12, 79], [13, 83], [14, 86]], 7: [[12, 86], [13, 83], [14, 79]] };
+const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+const BASS = [[0, 0], [3, 0], [6, 12], [8, 0], [10, 7], [11, 12], [14, 0]];
+
+let musicOn = true, playing = false, scene = 'menu', barScene = 'menu';
+let mGain = null, duckGain = null, echoIn = null, seqTimer = 0, nextT = 0, step = 0;
+
+function buildMusicBus() {
+  mGain = ctx.createGain();
+  mGain.gain.value = 0;
+  duckGain = ctx.createGain();
+  duckGain.connect(mGain).connect(comp);
+  echoIn = ctx.createGain();
+  const delay = ctx.createDelay(1);
+  delay.delayTime.value = STEP * 3;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.32;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.35;
+  const damp = ctx.createBiquadFilter();
+  damp.type = 'lowpass';
+  damp.frequency.value = 2600;
+  echoIn.connect(delay);
+  delay.connect(damp).connect(fb).connect(delay);
+  delay.connect(wet).connect(duckGain);
+}
+
+function duck(level, hold, release) {
+  if (!duckGain) return;
+  const g = duckGain.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(level, t + 0.08);
+  g.setValueAtTime(level, t + 0.08 + hold);
+  g.linearRampToValueAtTime(1, t + 0.08 + hold + release);
+}
+
+function playStep(n, t) {
+  const bar = Math.floor(n / 16) % SONG.length, s16 = n % 16;
+  if (s16 === 0) barScene = scene;
+  const game = barScene === 'game';
+  const ch = CHORDS[SONG[bar]];
+  const D = duckGain;
+
+  if (s16 === 0) {
+    for (const m of ch.pad) {
+      for (const d of [0.997, 1.003]) {
+        tone({ type: 'sawtooth', f0: mtof(m) * d, t, dur: STEP * 16, attack: 0.35, vol: game ? 0.016 : 0.022, filter: { f0: 1100 }, dest: D });
+      }
+    }
+  }
+  if (game || s16 % 2 === 0) {
+    const m = ch.pad[ARP[s16 % 8]] + 12;
+    const vol = game ? 0.04 : 0.045;
+    tone({ type: 'square', f0: mtof(m), t, dur: STEP * 0.7, vol, filter: { f0: 2400 }, dest: D });
+    tone({ type: 'square', f0: mtof(m), t, dur: STEP * 0.7, vol: vol * 0.8, filter: { f0: 2400 }, dest: echoIn });
+  }
+  for (const [at, iv] of game ? BASS : [[0, 0], [8, 0]]) {
+    if (at !== s16) continue;
+    tone({ type: 'sawtooth', f0: mtof(ch.b + iv), t, dur: game ? STEP * 1.5 : STEP * 7, vol: game ? 0.12 : 0.115, filter: { f0: 650 }, q: 3, dest: D });
+  }
+  if (!game) return;
+
+  if (s16 === 0 || s16 === 8 || (s16 === 10 && bar % 4 === 3)) {
+    tone({ type: 'sine', f0: 150, f1: 45, t, dur: 0.16, vol: 0.4, dest: D });
+  }
+  if (s16 === 4 || s16 === 12) {
+    noise({ t, dur: 0.12, vol: 0.15, f0: 1800, q: 0.8, dest: D });
+    tone({ type: 'triangle', f0: 220, f1: 150, t, dur: 0.08, vol: 0.08, dest: D });
+  }
+  if (s16 % 2 === 0) noise({ t, dur: 0.03, vol: s16 % 4 === 2 ? 0.06 : 0.04, type: 'highpass', f0: 7000, dest: D });
+
+  if (bar >= 8) {
+    for (const [at, m, len] of TUNE[bar - 8]) {
+      if (at !== s16) continue;
+      tone({ type: 'square', f0: mtof(m), t, dur: STEP * len * 0.9, vol: 0.05, filter: { f0: 3000 }, vib: 5, vibRate: 5.5, dest: D });
+      tone({ type: 'triangle', f0: mtof(m), t, dur: STEP * len * 0.9, vol: 0.07, dest: echoIn });
+    }
+  } else if (BEEPS[bar % 8]) {
+    for (const [at, m] of BEEPS[bar % 8]) {
+      if (at === s16) tone({ type: 'square', f0: mtof(m), t, dur: STEP * 0.5, vol: 0.035, filter: { f0: 4000 }, dest: echoIn });
+    }
+  }
+}
+
+function tick() {
+  if (!playing) return;
+  const nowT = ctx.currentTime;
+  if (nextT < nowT - 0.05) nextT = nowT + 0.05;
+  while (nextT < nowT + 0.15) {
+    try {
+      playStep(step, nextT - nowT);
+    } catch {
+      // A note must never break the game.
+    }
+    step = (step + 1) % (SONG.length * 16);
+    nextT += STEP;
+  }
+  seqTimer = setTimeout(tick, 30);
+}
+
+function startMusic() {
+  if (!ctx || !mGain || !musicOn || playing || ctx.state !== 'running') return;
+  playing = true;
+  const g = mGain.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(MUSIC_VOL, t + 1.2);
+  step = 0;
+  barScene = scene;
+  nextT = t + 0.08;
+  tick();
+}
+
+function stopMusic() {
+  if (!playing) return;
+  playing = false;
+  clearTimeout(seqTimer);
+  const g = mGain.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(0, t + 0.4);
+}
+
+export function setMusic(on) {
+  musicOn = on;
+  if (on) startMusic();
+  else stopMusic();
+}
+
+// 'menu' plays the calm version, 'game' adds drums and the tune from the next bar.
+export function setMusicScene(name) {
+  scene = name;
 }

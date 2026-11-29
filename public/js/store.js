@@ -2,7 +2,7 @@
 const KEY = 'bolts-vs-blobs-v1';
 
 const DEFAULTS = {
-  settings: { sound: true, dots: true, flip: true, coords: true, zoom: true },
+  settings: { sound: true, music: true, dots: true, flip: true, coords: true, zoom: true },
   game: null,
   stats: { beat: {}, played: 0 },
 };
