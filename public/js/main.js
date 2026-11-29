@@ -128,14 +128,18 @@ async function userMove(from, to, dragged) {
 
 async function playMove(m, opts = {}) {
   const c = game.chess;
+  const token = game.token;
   game.busy = true;
   const d = c.describe(m);
   const entry = c.move(m);
+  game.anim = entry;
   saveGame();
   board.setCheck(-1);
   board.setMoods(new Map());
   renderHud();
   await board.animateMove(d, opts);
+  if (token !== game.token) return;
+  game.anim = null;
   await afterMove(entry);
   game.busy = false;
   renderHud();
@@ -185,14 +189,14 @@ async function computerMove() {
   const t0 = performance.now();
   const opts = { ...LEVELS[game.level - 1], seed: (Math.random() * 1e9) | 0 };
   const r = await engine.think(c, opts);
-  const minWait = 550 + Math.random() * 450;
+  const minWait = 400 + Math.random() * 350;
   const spent = performance.now() - t0;
   if (spent < minWait) await wait(minWait - spent);
   if (token !== game.token || c.ply !== ply || game.over) return;
   game.thinking = false;
   const m = r?.move ? c.fromUci(r.move) : 0;
   if (!m) { renderHud(); return; }
-  await playMove(m);
+  await playMove(m, { ai: true });
 }
 
 function endGame(st) {
@@ -225,7 +229,7 @@ function startGame({ mode, human = 'w', level = 2, moves = [] }) {
     if (!m) break;
     c.move(m);
   }
-  Object.assign(game, { mode, human, level, over: null, busy: false, thinking: false });
+  Object.assign(game, { mode, human, level, over: null, busy: false, thinking: false, anim: null });
   board.calm();
   board.hint = null;
   board.decals.length = 0;
@@ -302,59 +306,71 @@ function sideName(side) {
   return TEAM[side];
 }
 
+// While a move animates (game.anim), the HUD still shows the position before it, so a
+// capture appears on the card only after the explosion.
 function renderHud() {
   const c = game.chess;
+  const anim = game.anim;
+  const log = anim ? c.log.slice(0, -1) : c.log;
+  const turn = anim ? anim.side : c.turn;
+  const check = !anim && c.inCheck();
   const bottom = board.orient, top = bottom === 'w' ? 'b' : 'w';
   const captured = { w: [], b: [] };
-  for (const e of c.log) if (e.captured) captured[e.side].push(e.captured);
-  const material = { w: 0, b: 0 };
-  for (let sq = 0; sq < 120; sq++) {
-    if (sq & 0x88) { sq += 7; continue; }
-    const p = c.board[sq];
-    if (p) material[p & BLACK ? 'b' : 'w'] += VALUE[TYPE_CHARS[p & 7]];
+  const gain = { w: 0, b: 0 };
+  for (const e of log) {
+    if (e.captured) { captured[e.side].push(e.captured); gain[e.side] += VALUE[e.captured]; }
+    if (e.promo) gain[e.side] += VALUE[e.promo] - 1;
   }
   for (const [pos, side] of [['top', top], ['bottom', bottom]]) {
     const el = $(`.card[data-pos="${pos}"]`);
+    if (!el._parts) {
+      el.innerHTML = '<canvas class="avatar"></canvas><div class="who"><div class="name"></div><div class="status"></div></div><div class="caps"></div>';
+      el._parts = { avatar: el.querySelector('.avatar'), name: el.querySelector('.name'), status: el.querySelector('.status'), caps: el.querySelector('.caps'), keys: {} };
+    }
+    const P = el._parts, K = P.keys;
+    const set = (k, v, fn) => { if (K[k] !== v) { K[k] = v; fn(); } };
     el.dataset.side = side;
-    const myTurn = !game.over && c.turn === side;
+    const myTurn = !game.over && turn === side;
     el.classList.toggle('turn', myTurn);
     let status = '';
     if (game.over) {
       if (game.over.winner === side) status = 'Winner!';
       else if (!game.over.winner) status = 'Draw';
+    } else if (myTurn && anim) {
+      status = anim.captured ? 'Attack!' : 'Moving';
     } else if (myTurn) {
       if (game.mode === 'ai' && side !== game.human) status = game.thinking ? 'Thinking<span class="dots"><i></i><i></i><i></i></span>' : 'Thinking';
-      else if (game.mode === 'ai') status = c.inCheck() ? 'Check! Save your king' : 'Your move';
-      else status = c.inCheck() ? 'Check! Save your king' : `${TEAM[side]} to move`;
+      else if (game.mode === 'ai') status = check ? 'Check! Save your king' : 'Your move';
+      else status = check ? 'Check! Save your king' : `${TEAM[side]} to move`;
     }
     const sub = game.mode === 'ai' ? (side !== game.human ? `Level ${game.level} · ${LEVEL_INFO[game.level - 1].label}` : TEAM[side]) : side === 'w' ? 'Player 1' : 'Player 2';
+    set('name', sideName(side), () => { P.name.textContent = sideName(side); });
+    set('status', status || sub, () => { P.status.innerHTML = status || sub; });
+    const mood = game.over ? (game.over.winner === side ? 'happy' : game.over.winner ? 'scared' : 'idle') : myTurn && check ? 'scared' : 'idle';
+    const piece = game.mode === 'ai' && side !== game.human ? LEVEL_INFO[game.level - 1].piece : 'k';
+    set('avatar', `${side}${piece}${mood}`, () => pieceArt(P.avatar, side, piece, { mood }, 1));
     const caps = captured[side].sort((a, b) => VALUE[b] - VALUE[a] || a.localeCompare(b));
-    const lead = material[side] - material[side === 'w' ? 'b' : 'w'];
-    const key = JSON.stringify([side, sideName(side), sub, status, caps, lead, myTurn, game.over?.winner, c.inCheck() && myTurn]);
-    if (el._key === key) continue;
-    el._key = key;
-    el.innerHTML = `<canvas class="avatar"></canvas><div class="who"><div class="name">${sideName(side)}</div><div class="status">${status || sub}</div></div><div class="caps"></div>`;
-    const mood = game.over ? (game.over.winner === side ? 'happy' : game.over.winner ? 'scared' : 'idle') : myTurn && c.inCheck() ? 'scared' : 'idle';
-    pieceArt(el.querySelector('.avatar'), side, game.mode === 'ai' && side !== game.human ? LEVEL_INFO[game.level - 1].piece : 'k', { mood }, 1);
-    const capEl = el.querySelector('.caps');
-    let prev = null;
-    for (const t of caps) {
-      if (prev && prev !== t) capEl.append(Object.assign(document.createElement('span'), { className: 'gap' }));
-      prev = t;
-      const cv = document.createElement('canvas');
-      capEl.append(cv);
-      pieceArt(cv, side === 'w' ? 'b' : 'w', t, {}, t === 'p' ? 1.55 : 1.2);
-    }
-    if (lead > 0) capEl.append(Object.assign(document.createElement('span'), { className: 'plus', textContent: `+${lead}` }));
+    const lead = gain[side] - gain[side === 'w' ? 'b' : 'w'];
+    set('caps', `${side}${caps.join('')}${lead}`, () => {
+      P.caps.textContent = '';
+      let prev = null;
+      for (const t of caps) {
+        if (prev && prev !== t) P.caps.append(Object.assign(document.createElement('span'), { className: 'gap' }));
+        prev = t;
+        const cv = document.createElement('canvas');
+        P.caps.append(cv);
+        pieceArt(cv, side === 'w' ? 'b' : 'w', t, {}, t === 'p' ? 1.55 : 1.2);
+      }
+      if (lead > 0) P.caps.append(Object.assign(document.createElement('span'), { className: 'plus', textContent: `+${lead}` }));
+    });
   }
-  renderMoves();
+  renderMoves(log);
   $('[data-act="undo"]').disabled = !c.log.length || (game.busy && !game.over);
-  $('[data-act="hint"]').disabled = !!game.over || aiTurn();
+  $('[data-act="hint"]').disabled = !!game.over || aiTurn() || game.busy;
 }
 
-function renderMoves() {
+function renderMoves(log = game.chess.log) {
   const ol = $('.moves');
-  const log = game.chess.log;
   const key = `${game.token}:${log.length}`;
   if (ol._key === key) return;
   ol._key = key;
@@ -393,7 +409,7 @@ function layout() {
   S = Math.max(220, Math.floor(S));
   g.style.setProperty('--board', S + 'px');
   board.resize(S);
-  $$('.card').forEach((el) => (el._key = null));
+  $$('.card').forEach((el) => { if (el._parts) el._parts.keys = {}; });
   renderHud();
 }
 

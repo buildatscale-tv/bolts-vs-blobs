@@ -115,6 +115,29 @@ const SOUNDS = {
   hop() {
     tone({ type: 'triangle', f0: 300, f1: 700, dur: 0.14, vol: 0.18 });
   },
+  lock(side) {
+    if (side === 'b') {
+      tone({ type: 'sine', f0: 300, f1: 520, dur: 0.12, vol: 0.22, vib: 45, vibRate: 24 });
+      tone({ type: 'sine', f0: 360, f1: 640, t: 0.15, dur: 0.14, vol: 0.22, vib: 45, vibRate: 24 });
+    } else {
+      tone({ type: 'square', f0: 1480, dur: 0.035, vol: 0.07, filter: { f0: 3500 } });
+      tone({ type: 'square', f0: 1480, t: 0.08, dur: 0.035, vol: 0.07, filter: { f0: 3500 } });
+      tone({ type: 'square', f0: 1980, t: 0.17, dur: 0.1, vol: 0.08, filter: { f0: 3500 } });
+    }
+  },
+  charge(side) {
+    if (side === 'b') {
+      tone({ type: 'sine', f0: 130, f1: 260, dur: 0.3, vol: 0.28, vib: 35, vibRate: 26 });
+      noise({ dur: 0.28, vol: 0.12, f0: 300, f1: 900, q: 5 });
+    } else {
+      tone({ type: 'sawtooth', f0: 180, f1: 1500, dur: 0.32, vol: 0.07, filter: { f0: 500, f1: 4000 }, q: 5 });
+      tone({ type: 'sine', f0: 400, f1: 2400, dur: 0.32, vol: 0.06 });
+    }
+  },
+  impact() {
+    tone({ type: 'sine', f0: 190, f1: 45, dur: 0.14, vol: 0.5 });
+    noise({ dur: 0.09, vol: 0.32, type: 'lowpass', f0: 4000, f1: 500, q: 0.8 });
+  },
   laser() {
     tone({ type: 'sawtooth', f0: 2400, f1: 180, dur: 0.22, vol: 0.16, filter: { f0: 5000, f1: 800 } });
     tone({ type: 'square', f0: 1800, f1: 300, dur: 0.18, vol: 0.06 });
