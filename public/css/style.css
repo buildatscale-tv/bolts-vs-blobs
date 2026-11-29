@@ -237,7 +237,7 @@ button { font: inherit; color: inherit; }
   column-gap: 14px;
 }
 .board-wrap { grid-area: board; display: grid; place-items: center; position: relative; }
-#board { display: block; touch-action: none; border-radius: 16px; filter: drop-shadow(0 8px 0 var(--ink)); }
+#board { display: block; touch-action: none; border-radius: 16px; box-shadow: 0 8px 0 var(--ink); }
 .card[data-pos="top"] { grid-area: top; }
 .card[data-pos="bottom"] { grid-area: bottom; }
 .side { grid-area: side; min-height: 0; display: flex; }
