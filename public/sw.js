@@ -1,5 +1,5 @@
 // Network first, cache as fallback: updates show at once, and the game still loads offline.
-const CACHE = 'bolts-vs-blobs-v3';
+const CACHE = 'bolts-vs-blobs-v4';
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/main.js', 'js/chess.js', 'js/ai.js', 'js/ai-worker.js', 'js/board.js', 'js/pieces.js', 'js/scene.js', 'js/audio.js', 'js/store.js', 'js/util.js',
