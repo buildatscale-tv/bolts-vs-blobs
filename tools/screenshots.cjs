@@ -42,7 +42,9 @@ const fire = (page, uci) => page.evaluate((u) => { window.__bvb.playMove(u); }, 
 
   await p.evaluate(() => window.__bvb.board.deselect());
   await fire(p, 'c3e4');
-  await p.waitForTimeout(95);
+  await p.waitForTimeout(260);
+  await shot(p, 'lockon.jpg');
+  await p.waitForTimeout(330);
   await shot(p, 'laser.jpg');
   await p.close();
 
@@ -52,9 +54,9 @@ const fire = (page, uci) => page.evaluate((u) => { window.__bvb.playMove(u); }, 
   await p.evaluate(() => { window.__bvb.store.settings.flip = false; window.__bvb.board.setOrientation('w'); });
   await p.waitForTimeout(500);
   await fire(p, 'd5e4');
-  await p.waitForTimeout(150);
+  await p.waitForTimeout(700);
   await shot(p, 'goo.jpg');
-  await p.waitForTimeout(130);
+  await p.waitForTimeout(420);
   await shot(p, 'boom.jpg');
   await p.close();
 
@@ -73,9 +75,10 @@ const fire = (page, uci) => page.evaluate((u) => { window.__bvb.playMove(u); }, 
   await start(p, { mode: 'ai', human: 'w', level: 1, moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] });
   await p.waitForTimeout(600);
   await fire(p, 'h5f7');
-  await p.waitForTimeout(1050);
+  await p.waitForFunction(() => window.__bvb.game.over);
+  await p.waitForTimeout(420);
   await shot(p, 'checkmate.jpg');
-  await p.waitForTimeout(1500);
+  await p.waitForTimeout(1900);
   await shot(p, 'win.jpg');
   await p.close();
 

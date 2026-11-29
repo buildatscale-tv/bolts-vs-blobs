@@ -25,6 +25,7 @@ From there, Claude Code:
 - made 5 levels and tested that they are in the right order of strength
 - drew 12 original characters, 6 robots and 6 aliens, whose shapes still read as the classic chess pieces at phone size
 - animated every move: robots hover and fire lasers, aliens wobble and spit goo, knights hop, captured robots blow up into bolts and gears, captured aliens burst into goo
+- staged every capture so you see it coming: the camera zooms in, the board dims, a target locks on, the attacker charges up, the hit freezes for a moment, and the explosion plays in slow motion
 - made every sound with Web Audio oscillators and noise
 - tested the game with Playwright at desktop, iPad, and phone sizes, with real drags and taps
 - deployed it to Fly.io and set up this repository, the README, and the screenshots
@@ -36,8 +37,10 @@ The human part was the idea and the choices: the robots vs aliens style, playing
 | Title screen | Pick your team and who you play |
 |---|---|
 | ![Menu](docs/screenshots/menu.jpg) | ![Setup](docs/screenshots/setup.jpg) |
-| **A robot fires its laser** | **An alien spits goo** |
-| ![Laser](docs/screenshots/laser.jpg) | ![Goo](docs/screenshots/goo.jpg) |
+| **Lock-on: a capture is coming** | **The robot fires its laser** |
+| ![Lock-on](docs/screenshots/lockon.jpg) | ![Laser](docs/screenshots/laser.jpg) |
+| **An alien spits goo** | **Boom: a robot blows up** |
+| ![Goo](docs/screenshots/goo.jpg) | ![Boom](docs/screenshots/boom.jpg) |
 | **Promotion: pick the upgrade** | **Checkmate!** |
 | ![Promotion](docs/screenshots/promo.jpg) | ![Checkmate](docs/screenshots/checkmate.jpg) |
 | **You win** | **2 players: the board turns for each side** |
@@ -88,7 +91,7 @@ Play a friend on the same phone, tablet, or computer. By default the board turns
 - **Menu**: new game, give up, and settings (sound, dots, letters and numbers, board turning).
 - **Keyboard**: `Ctrl+Z` or `Backspace` undoes, `Esc` opens the menu.
 
-Pieces that are under attack look scared, and a king in check glows red. The game is saved after every move: close the page and pick it up later with "Continue".
+Pieces that are under attack look scared, and a king in check glows red. Before the computer moves, its piece crouches and lifts and a dashed path shows where it goes, so you never miss its move. Before any capture, the other pieces turn to watch. The game is saved after every move: close the page and pick it up later with "Continue".
 
 ## iPad and phones
 
@@ -97,6 +100,7 @@ Pieces that are under attack look scared, and a king in check glows red. The gam
 - Add to Home Screen for full-screen play with an app icon.
 - A service worker caches the game, so it also loads offline after the first visit.
 - Sound starts with your first tap, as iPhone and iPad require.
+- With "Reduce motion" on in the system settings, the camera zoom, shake, and slow motion are left out.
 
 ## How the chess works
 
