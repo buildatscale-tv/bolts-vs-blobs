@@ -11,7 +11,7 @@ Robots against aliens in a full game of chess. Shiny hover-bots take on slimy sp
 
 ![The robot tank is selected: dots show where it can go and a red target shows the capture.](docs/screenshots/gameplay.jpg)
 
-Everything you see and hear is made in code: the 12 piece designs, the board, the lasers and goo, the explosions, and every sound effect. The chess rules and the computer player are written from scratch too. There are no image or audio files, no frameworks, no build step, and zero dependencies. Plain HTML, CSS, and JavaScript modules on a Canvas 2D renderer with Web Audio.
+Everything you see and hear is made in code: the 12 piece designs, the board, the lasers and goo, the explosions, every sound effect, and the music. The chess rules and the computer player are written from scratch too. There are no image or audio files, no frameworks, no build step, and zero dependencies. Plain HTML, CSS, and JavaScript modules on a Canvas 2D renderer with Web Audio.
 
 ## Built entirely by AI
 
@@ -26,7 +26,7 @@ From there, Claude Code:
 - drew 12 original characters, 6 robots and 6 aliens, whose shapes still read as the classic chess pieces at phone size
 - animated every move: robots hover and fire lasers, aliens wobble and spit goo, knights hop, captured robots blow up into bolts and gears, captured aliens burst into goo
 - staged every capture so you see it coming: the camera zooms in, the board dims, a target locks on, the attacker charges up, the hit freezes for a moment, and the explosion plays in slow motion
-- made every sound with Web Audio oscillators and noise
+- made every sound with Web Audio oscillators and noise, and wrote the music: a 16-bar space-funk loop played by a small step sequencer, calm on the menus and with drums and a tune in a game
 - tested the game with Playwright at desktop, iPad, and phone sizes, with real drags and taps
 - deployed it to Fly.io and set up this repository, the README, and the screenshots
 
@@ -88,7 +88,7 @@ Play a friend on the same phone, tablet, or computer. By default the board turns
 - **Undo**: takes back your last move (against the computer, also its reply). It works after the game ends too.
 - **Hint**: a gold arrow shows a good move.
 - **Turn**: turns the board around.
-- **Menu**: new game, give up, and settings (sound, dots, letters and numbers, zoom in on captures, board turning).
+- **Menu**: new game, give up, and settings (sound effects, music, dots, letters and numbers, zoom in on captures, board turning). The title screen also has music and sound buttons.
 - **Keyboard**: `Ctrl+Z` or `Backspace` undoes, `Esc` opens the menu.
 
 Pieces that are under attack look scared, and a king in check glows red. Before the computer moves, its piece crouches and lifts and a dashed path shows where it goes, so you never miss its move. Before any capture, the other pieces turn to watch. The game is saved after every move: close the page and pick it up later with "Continue".
@@ -161,7 +161,7 @@ public/
   js/board.js           board drawing, input, move animations, lasers, goo, particles
   js/pieces.js          the 12 robot and alien pieces
   js/scene.js           space background, title art, piece portraits, guide diagrams
-  js/audio.js           sound effects
+  js/audio.js           sound effects and music
   js/store.js           saved settings, game, and stars
   js/util.js            small helpers
   dev/pieces.html       check page for the piece art
