@@ -361,4 +361,9 @@ button { font: inherit; color: inherit; }
   .overlay .panel { padding: 12px 18px; }
   .over-art { height: 110px; }
   .settings { margin-top: 10px; }
+  .overlay .pause-panel { width: min(100%, 720px); display: grid; grid-template-columns: auto 1fr; grid-template-areas: "title title" "buttons settings"; column-gap: 18px; align-items: start; }
+  .pause-panel h2 { grid-area: title; }
+  .pause-panel .pause-buttons { grid-area: buttons; gap: 10px; }
+  .pause-panel .settings { grid-area: settings; margin-top: 0; gap: 8px; padding: 10px 12px; }
+  .pause-panel .toggle { font-size: 15px; }
 }
